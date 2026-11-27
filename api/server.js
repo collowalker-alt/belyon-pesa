@@ -98,6 +98,15 @@ app.post('/api/admin/login', loginLimiter, asyncRoute(async (req,res) => {
   if (!q.rowCount || !(await bcrypt.compare(password,q.rows[0].password_hash))) return res.status(401).json({error:'Invalid email or password.'});
   res.json({token:jwt.sign({id:q.rows[0].id,email:q.rows[0].email},JWT_SECRET,{expiresIn:'8h'}),email:q.rows[0].email});
 }));
+app.post('/api/admin/password',auth,asyncRoute(async(req,res)=>{
+  const current=String(req.body.currentPassword||''), next=String(req.body.newPassword||'');
+  if(next.length<14) return res.status(400).json({error:'New password must be at least 14 characters.'});
+  const q=await pool.query('SELECT password_hash FROM admins WHERE id=$1',[req.admin.id]);
+  if(!q.rowCount || !(await bcrypt.compare(current,q.rows[0].password_hash))) return res.status(401).json({error:'Current password is incorrect.'});
+  const hash=await bcrypt.hash(next,12);
+  await pool.query('UPDATE admins SET password_hash=$1 WHERE id=$2',[hash,req.admin.id]);
+  res.json({ok:true});
+}));
 app.get('/api/admin/summary',auth,asyncRoute(async(_req,res)=>{
   const [a,l,p] = await Promise.all([
     pool.query(`SELECT COUNT(*)::int total, COUNT(*) FILTER(WHERE status='pending')::int pending FROM applications`),
@@ -161,7 +170,7 @@ app.post('/api/admin/loans/:id/repayments',auth,asyncRoute(async(req,res)=>{
     if(principal>Number(loan.principal)-Number(loan.principal_paid)+0.001) throw Object.assign(new Error('Principal component exceeds the outstanding principal.'),{status:400});
     await client.query('INSERT INTO repayments(loan_id,amount,principal_component,interest_component,mpesa_reference,notes) VALUES($1,$2,$3,$4,$5,$6)',[loan.id,amount,principal,interest,ref,String(req.body.notes||'').slice(0,500)]);
     const upd=await client.query(`UPDATE loans SET principal_paid=principal_paid+$1,interest_paid=interest_paid+$2,
-      status=CASE WHEN principal_paid+$1 >= principal THEN 'paid' ELSE status END WHERE id=$3 RETURNING *`,[principal,interest,loan.id]);
+      status=CASE WHEN principal_paid+$1 >= principal AND interest_paid+$2 >= principal*interest_rate/100*term_months THEN 'paid' ELSE status END WHERE id=$3 RETURNING *`,[principal,interest,loan.id]);
     await client.query('COMMIT');
     res.status(201).json(upd.rows[0]);
   }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
