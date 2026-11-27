@@ -1,0 +1,15 @@
+{
+  "name": "BELYON PESA",
+  "short_name": "BELYON",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#071a35",
+  "theme_color": "#071a35",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
