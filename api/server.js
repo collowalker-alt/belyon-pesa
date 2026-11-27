@@ -126,7 +126,7 @@ app.patch('/api/admin/applications/:id',auth,asyncRoute(async(req,res)=>{
     if(action==='approve') {
       const x=a.rows[0];
       const created=await client.query(`INSERT INTO loans(application_id,borrower_name,national_id,phone,principal,term_months,due_date)
-        VALUES($1,$2,$3,$4,$5,$6,CURRENT_DATE + ($6 || ' months')::interval) RETURNING *`,
+        VALUES($1,$2,$3,$4,$5,$6,CURRENT_DATE + (($6::text || ' months')::interval)) RETURNING *`,
         [id,x.full_name,x.national_id,x.phone,x.amount,x.term_months]);
       loan=created.rows[0];
     }
