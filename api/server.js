@@ -64,6 +64,7 @@ async function init() {
     CREATE INDEX IF NOT EXISTS loans_phone_idx ON loans(phone);
     CREATE INDEX IF NOT EXISTS repayments_loan_idx ON repayments(loan_id, paid_at DESC);
   `);
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS members (
       id BIGSERIAL PRIMARY KEY, member_number TEXT UNIQUE NOT NULL, full_name TEXT NOT NULL,
       national_id TEXT UNIQUE NOT NULL, phone TEXT UNIQUE NOT NULL, email TEXT UNIQUE,
@@ -84,6 +85,7 @@ async function init() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS deposits_member_idx ON member_deposits(member_id,deposit_month DESC);
+  `);
   const hash = await bcrypt.hash(ADMIN_PASSWORD, 12);
   await pool.query(`INSERT INTO admins(email,password_hash) VALUES($1,$2)
     ON CONFLICT(email) DO NOTHING`, [ADMIN_EMAIL, hash]);
