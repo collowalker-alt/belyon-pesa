@@ -213,7 +213,7 @@ app.get('/api/admin/topup-eligibility/:phone',auth,asyncRoute(async(req,res)=>{
     (principal_paid >= principal*0.5) eligible,status FROM loans WHERE phone=$1 ORDER BY created_at DESC`,[req.params.phone]);
   res.json(q.rows);
 }));
-app.use('/api',require('./member-routes')({pool,secret:JWT_SECRET,adminAuth:auth,money,asyncRoute}));
+app.use('/api',require('./member-routes')({pool,secret:JWT_SECRET,adminAuth:auth,money,asyncRoute,loginLimiter}));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(err.status||500).json({error:err.status?err.message:'Server error. Please try again.'});});
 const port=process.env.PORT||10000;
 init().then(()=>app.listen(port,'0.0.0.0',()=>console.log('ALPHA BROTHERS API listening on '+port))).catch(e=>{console.error('Startup failed',e);process.exit(1);});
