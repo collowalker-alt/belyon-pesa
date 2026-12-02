@@ -97,7 +97,7 @@ const loginLimiter = rateLimit({ windowMs: 15*60*1000, limit: 8, standardHeaders
 
 app.get('/health', asyncRoute(async (_req,res) => {
   await pool.query('SELECT 1');
-  res.json({ ok:true, service:'BELYON PESA API', database:'connected' });
+  res.json({ ok:true, service:'ALPHA BROTHERS API', database:'connected' });
 }));
 app.post('/api/applications', asyncRoute(async (req,res) => {
   const b = req.body || {};
@@ -214,4 +214,4 @@ app.get('/api/admin/topup-eligibility/:phone',auth,asyncRoute(async(req,res)=>{
 app.use('/api',require('./member-routes')({pool,secret:JWT_SECRET,adminAuth:auth,money,asyncRoute}));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(err.status||500).json({error:err.status?err.message:'Server error. Please try again.'});});
 const port=process.env.PORT||10000;
-init().then(()=>app.listen(port,'0.0.0.0',()=>console.log('BELYON PESA API listening on '+port))).catch(e=>{console.error('Startup failed',e);process.exit(1);});
+init().then(()=>app.listen(port,'0.0.0.0',()=>console.log('ALPHA BROTHERS API listening on '+port))).catch(e=>{console.error('Startup failed',e);process.exit(1);});
