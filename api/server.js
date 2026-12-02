@@ -64,6 +64,26 @@ async function init() {
     CREATE INDEX IF NOT EXISTS loans_phone_idx ON loans(phone);
     CREATE INDEX IF NOT EXISTS repayments_loan_idx ON repayments(loan_id, paid_at DESC);
   `);
+    CREATE TABLE IF NOT EXISTS members (
+      id BIGSERIAL PRIMARY KEY, member_number TEXT UNIQUE NOT NULL, full_name TEXT NOT NULL,
+      national_id TEXT UNIQUE NOT NULL, phone TEXT UNIQUE NOT NULL, email TEXT UNIQUE,
+      password_hash TEXT NOT NULL, county TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), approved_at TIMESTAMPTZ, last_seen_at TIMESTAMPTZ
+    );
+    CREATE TABLE IF NOT EXISTS member_deposits (
+      id BIGSERIAL PRIMARY KEY, member_id BIGINT NOT NULL REFERENCES members(id),
+      amount NUMERIC(12,2) NOT NULL CHECK(amount>0), deposit_month DATE NOT NULL,
+      reference TEXT NOT NULL, method TEXT NOT NULL DEFAULT 'M-Pesa', notes TEXT DEFAULT '',
+      recorded_by BIGINT REFERENCES admins(id), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(member_id,deposit_month,reference)
+    );
+    CREATE TABLE IF NOT EXISTS member_reset_codes (
+      id BIGSERIAL PRIMARY KEY, member_id BIGINT NOT NULL REFERENCES members(id),
+      code_hash TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL, used_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS deposits_member_idx ON member_deposits(member_id,deposit_month DESC);
   const hash = await bcrypt.hash(ADMIN_PASSWORD, 12);
   await pool.query(`INSERT INTO admins(email,password_hash) VALUES($1,$2)
     ON CONFLICT(email) DO NOTHING`, [ADMIN_EMAIL, hash]);
@@ -191,6 +211,7 @@ app.get('/api/admin/topup-eligibility/:phone',auth,asyncRoute(async(req,res)=>{
     (principal_paid >= principal*0.5) eligible,status FROM loans WHERE phone=$1 ORDER BY created_at DESC`,[req.params.phone]);
   res.json(q.rows);
 }));
+app.use('/api',require('./member-routes')({pool,secret:JWT_SECRET,adminAuth:auth,money,asyncRoute}));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(err.status||500).json({error:err.status?err.message:'Server error. Please try again.'});});
 const port=process.env.PORT||10000;
 init().then(()=>app.listen(port,'0.0.0.0',()=>console.log('BELYON PESA API listening on '+port))).catch(e=>{console.error('Startup failed',e);process.exit(1);});
