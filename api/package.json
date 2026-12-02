@@ -1,11 +1,15 @@
 {
-  "name": "belyon-pesa-api",
+  "name": "alpha-brothers-api",
   "version": "1.0.0",
   "private": true,
-  "description": "BELYON PESA loan application and servicing API",
+  "description": "ALPHA BROTHERS member savings and lending portal API",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
